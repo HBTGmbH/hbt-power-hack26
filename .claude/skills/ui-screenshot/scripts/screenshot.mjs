@@ -83,11 +83,16 @@ async function ensureServer(opts) {
         return {base, stop: () => {}};
     }
     const script = {mock: 'start:mock', live: 'start:local', record: 'start:record'}[opts.mode];
-    console.error(`starting npm run ${script} on port ${opts.port} (first compile takes a minute) ...`);
+    console.error(`starting ${script} on port ${opts.port} (first compile takes a minute) ...`);
     const log = fs.openSync(path.join(opts.out, `.dev-server-${opts.port}.log`), 'w');
-    const child = spawn('npm', ['run', script], {
+    // The npm script without npm and cross-env: a node_modules without .bin links (npm ci --no-bin-links, as in the
+    // factory's sandbox) has no react-scripts on the PATH
+    const mock = {mock: {PWR_MOCK: 'true'}, live: {}, record: {PWR_MOCK: 'record'}}[opts.mode];
+    const child = spawn(process.execPath, ['withCommit.js', 'node', 'node_modules/react-scripts/bin/react-scripts.js',
+        'start'], {
         cwd: WEBCLIENT, detached: true, stdio: ['ignore', log, log],
-        env: {...process.env, PORT: String(opts.port), BROWSER: 'none', REACT_APP_LOCAL_USER: opts.user},
+        env: {...process.env, ...mock, REACT_APP_LOCAL_DEV: 'true', PORT: String(opts.port), BROWSER: 'none',
+            REACT_APP_LOCAL_USER: opts.user},
     });
     const stop = () => {
         try { process.kill(-child.pid, 'SIGTERM'); } catch { /* gone already */ }
@@ -167,7 +172,8 @@ async function main() {
     let browser;
     const results = [];
     try {
-        browser = await chromium.launch();
+        // A Chrome of the environment (CHROME_BIN, e.g. the factory's chrome kit), else Playwright's own Chromium
+        browser = await chromium.launch({executablePath: process.env.CHROME_BIN || undefined});
         const context = await browser.newContext({
             viewport: {width: opts.width, height: opts.height}, deviceScaleFactor: 1, reducedMotion: 'reduce',
             locale: 'de-DE', timezoneId: 'Europe/Berlin',

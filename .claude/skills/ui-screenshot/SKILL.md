@@ -35,7 +35,8 @@ in. The fixtures hold the consultant `mmu` (Max Mustermann, filled profile, proj
 | `--port <n>` | default 3100. A running dev server is reused if it has the same mode and user, otherwise the script stops with an error: use another port for another mode or user |
 | `--keep-server` | leave the dev server running; the next call starts in seconds instead of a minute |
 
-Prerequisites: the webclient [installed](../../../AGENTS.md#build-and-test), then once `npx --prefix pwr-webclient playwright install chromium`.
+Prerequisites: the webclient [installed](../../../AGENTS.md#build-and-test), then once `npx --prefix pwr-webclient playwright install chromium`;
+with `CHROME_BIN` set (a Chrome of the environment, e.g. in a sandbox) the script uses that Chrome instead.
 
 ## Reading the result
 
